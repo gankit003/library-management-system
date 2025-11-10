@@ -1,0 +1,65 @@
+services:
+  # Spring Boot Application
+  library-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: library-management-app
+    ports:
+      - "8080:8080"
+    environment:
+      # Spring Profile (optional)
+      - SPRING_PROFILES_ACTIVE=dev
+      
+      # Database Configuration (H2 in-memory by default)
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:librarydb
+      - SPRING_DATASOURCE_USERNAME=admin
+      - SPRING_DATASOURCE_PASSWORD=admin
+      
+      # Application Properties (can override application.properties)
+      - LIBRARY_NAME=City Public Library (Docker)
+      - LIBRARY_MAX_BOOKS_PER_USER=5
+      - LIBRARY_LOAN_DURATION_DAYS=14
+      
+      # Feature Flags
+      - FEATURE_EMAIL_NOTIFICATIONS=true
+      - FEATURE_SMS_NOTIFICATIONS=false
+    networks:
+      - library-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/books"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+  # Optional: PostgreSQL Database (commented out, using H2 by default)
+  # Uncomment if you want to use PostgreSQL instead of H2
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: library-postgres
+  #   environment:
+  #     - POSTGRES_DB=librarydb
+  #     - POSTGRES_USER=admin
+  #     - POSTGRES_PASSWORD=admin123
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   networks:
+  #     - library-network
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U admin"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+networks:
+  library-network:
+    driver: bridge
+
+# Uncomment if using PostgreSQL
+# volumes:
+#   postgres-data:
+
